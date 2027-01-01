@@ -1,63 +1,128 @@
 # dalpozz.github.io
 
-Personal website of Andrea Dal Pozzolo, and the source of his CV.
+Andrea Dal Pozzolo's website **and** CV, from one source.
 
-The site is one static page served by GitHub Pages (no Jekyll, see `.nojekyll`). It is generated from `cv.md`, the same file the PDF CV is built from, so the website and the CV always say the same thing.
+- **Website:** one static page served by GitHub Pages (no Jekyll, see `.nojekyll`).
+- **CV:** an A4 PDF in two versions: a public one (email and website only) and an application one (adds phone, address and photo).
 
-## How it fits together
+Both are generated from `cv.md`, so the website and the CV always say the same thing. Everything needed to build the website and the public CV is in this repo. Private details live in a folder outside it.
+
+## Layout
 
 ```
-cv.md  (this repo: the single source)
- │
- ├── ~/Documents/HR/CV/markdown/build.py ──> cv.pdf         CV for applications (phone, address, photo)
- │                                      └──> cv-public.pdf  public CV (email + website only)
- │
- └── tools/build_site.py ──> index.html                      the website (public contact details only)
-                        └──> static/pdf/DalPozzoloAndreaCV.pdf  (copy of cv-public.pdf)
+cv.md                      CV content: the single source (public on GitHub)
+cv/                        CV tools
+  build.py                   cv.md -> HTML -> PDF (public or application version)
+  build_letter.py            cover letters, same style
+  style.css, letter.css      CV and letter styles
+  fonts/                     Tinos (Apache 2.0)
+tools/
+  build_site.py              cv.md -> index.html + public CV PDF
+  template.html              page layout, headline, profile links
+content/publications.md    publication list for the website
+index.html                 generated website (don't edit)
+static/                    site.css, avatar, favicon, PDFs (public CV + papers)
+build/                     local build output (git-ignored)
 ```
 
-- `cv.md` lives in this repo. `~/Documents/HR/CV/markdown/cv.md` is a **symlink** to it, so editing either path edits the same file.
-- The CV build tools (`build.py`, `style.css`, fonts, photo) stay in `~/Documents/HR/CV/markdown/`. They are not in this repo.
-- `cv.md` is public on GitHub, including any commented-out text. Private values are **not** in it: the contact block uses placeholders (`{{phone}}`, `{{address}}`) that `build.py --pdf` fills in from `~/Documents/HR/CV/markdown/private.env`, a local file that is never committed. The public builds (website, public PDF) don't need that file; they drop the placeholders.
-- To add another private value, put `{{name}}` in `cv.md` and `name=value` in `private.env`. Never write the real value in `cv.md`.
+Outside the repo, in the **private folder** (default `~/Documents/HR/CV/private`, or set `CV_PRIVATE_DIR`):
+
+```
+private.env                values for {{placeholders}} in cv.md (phone, address)
+andrea.jpeg                photo for the application CV
+cv.html, cv.pdf            application CV output (written here, never in the repo)
+```
+
+Cover letters go in another folder outside the repo too, e.g. `~/Documents/HR/CV/application/<job>/`.
+
+## Requirements
+
+- Python 3 (standard library only)
+- Google Chrome or Chromium, to print PDFs (`--no-pdf` builds the website without it)
 
 ## Update the CV and the website
 
-Do all three steps every time, so the PDF, the public PDF and the website stay aligned.
-
-1. **Edit** `cv.md` (in this repo, or through the symlink in the CV folder).
-2. **Build the CVs**, from the CV folder:
+1. **Edit `cv.md`.**
+2. **Rebuild the website and the public CV** (one command, from anywhere):
    ```bash
-   cd ~/Documents/HR/CV/markdown
-   python3 build.py --pdf            # cv.pdf: the CV for applications (needs private.env)
-   python3 build.py --public --pdf   # cv-public.pdf: the copy for the website
+   python3 tools/build_site.py
    ```
-3. **Build the website**, from this repo:
+   It writes `index.html` and replaces `static/pdf/DalPozzoloAndreaCV.pdf` only if the CV's content changed.
+3. **Check and publish:**
    ```bash
-   cd ~/Repo/dalpozz.github.io
-   python3 tools/build_site.py       # index.html + copies cv-public.pdf into static/pdf/
+   open index.html                          # macOS; or open it in any browser
+   git add -A && git commit -m "Update CV"
+   git push origin master                   # GitHub Pages publishes in a minute or two
    ```
-   It warns if `cv-public.pdf` is older than `cv.md`, which means step 2 was skipped.
+4. **Application CV** (when you need to send one):
+   ```bash
+   python3 cv/build.py --pdf                # -> <private folder>/cv.pdf
+   ```
 
-Then check and publish:
+### Which changes need which build
+
+| You changed | Run |
+|---|---|
+| `cv.md` | `tools/build_site.py` (and `cv/build.py --pdf` if you need the application CV) |
+| `cv/style.css` (CV look) | `tools/build_site.py` for the public PDF; `cv/build.py --pdf` for the application CV |
+| `content/publications.md`, `tools/template.html`, `static/site.css` | `tools/build_site.py --no-pdf` is enough |
+
+## Cover letters
+
+Write the letter in Markdown outside the repo (see an existing one for the format), then:
 
 ```bash
-open index.html                  # look at the page
-git add cv.md index.html static/pdf/DalPozzoloAndreaCV.pdf
-git commit -m "Update CV"
-git push origin master           # GitHub Pages publishes within a minute or two
+python3 cv/build_letter.py ~/Documents/HR/CV/application/<job>/cover-letter.md
+# -> cover-letter.pdf next to the .md
 ```
 
-### Which changes need which step
+The first block (name, then contact lines) is the letterhead. Blank-line separated blocks are paragraphs; a block that is entirely `**bold**` is the subject line. The script refuses to build a letter inside the repo.
 
-| You changed | Rebuild |
+## Private details
+
+`cv.md` is public on GitHub, including commented-out text. It must never contain private values. Instead it uses placeholders:
+
+```markdown
+{{phone}} • [dalpozz@gmail.com](mailto:dalpozz@gmail.com) • [http://dalpozz.github.io](http://dalpozz.github.io)
+Address: {{address}}
+```
+
+- `cv/build.py --pdf` fills them from `private.env` (one `name=value` per line) and stops if the file or a value is missing.
+- The public builds drop them: the public contact block keeps only linked items, and the photo is left out too.
+- To add a private value: `{{name}}` in `cv.md`, `name=value` in `private.env`.
+
+### Setting up another computer
+
+1. Clone the repo. The website and public CV build straight away.
+2. For the application CV, create the private folder with `private.env` and `andrea.jpeg` (copy them securely, not through this repo). Use `CV_PRIVATE_DIR=/path/to/folder` if it isn't at the default location.
+3. For pushing, set the personal git identity in the clone:
+   ```bash
+   git config user.name "Andrea Dal Pozzolo"
+   git config user.email dalpozz@gmail.com
+   git config credential.helper '!gh auth git-credential'   # push with the active gh account
+   ```
+
+## Writing `cv.md`
+
+`cv/build.py` understands a small Markdown subset:
+
+| Syntax | Renders as |
 |---|---|
-| `cv.md` | Steps 2 and 3 |
-| `content/publications.md` | Step 3 only (publications are not in the CV PDF) |
-| `tools/template.html` or `static/site.css` | Step 3 only |
-| CV look (`style.css` in the CV folder) | Step 2, then step 3 to copy the new public PDF |
+| `# Name` | Page title (exactly one) |
+| Lines between `#` and the first `##` | Contact block; end a line with two spaces to start a new line |
+| `![alt](andrea.jpeg)` in the contact block | Photo, top right (file in the private folder; application CV only) |
+| `{{name}}` | Private value from `private.env` (application CV only) |
+| `## Section` | Section label (left column in the PDF) |
+| `### [Org](url), City, Country` | Entry heading |
+| `#### Role \| Date` | Role with the date right-aligned (split on the **last** ` \| `) |
+| `- item` | Bullet list |
+| Blank-line separated text | Paragraph |
+| `**bold**`, `*italic*`, `[text](url)` | Inline formatting |
+| `<!-- ... -->` | Hidden from every output, but still public on GitHub |
 
-## What the website takes from `cv.md`
+Lists can't be nested; tables, code blocks and numbered lists aren't supported.
+
+### What the website takes from `cv.md`
 
 `tools/build_site.py` reads these `##` sections by name. Renaming one breaks the build with a clear error.
 
@@ -71,31 +136,10 @@ git push origin master           # GitHub Pages publishes within a minute or two
 | `Education` | Education |
 | `Collaborations` | Education → Research visits (optional) |
 
-Everything else in `cv.md` (e.g. `Publications`) is ignored by the website. The website's publication list comes from `content/publications.md`, which has links to papers and slides.
+Other sections (e.g. `Publications`) appear only in the PDF. The website's publication list comes from `content/publications.md`.
 
-From the contact block, the website keeps only linked items (email, website). The headline, profile buttons (LinkedIn, GitHub, Google Scholar) and page title are in `tools/template.html`.
+## Tweaking the look
 
-## Files
-
-| Path | Purpose |
-|---|---|
-| `cv.md` | CV content: single source for the PDF CV and the website |
-| `index.html` | Generated website. Don't edit by hand |
-| `tools/build_site.py` | Builds `index.html` from `cv.md` and `content/publications.md` |
-| `tools/template.html` | Page layout, headline, profile links |
-| `content/publications.md` | Publication list (format described at the top of the file) |
-| `static/site.css` | Website styles; light/dark follows the visitor's system setting |
-| `static/img/` | Avatar and favicon |
-| `static/pdf/` | Public CV and paper PDFs (kept at their old URLs) |
-| `404.html`, `robots.txt`, `sitemap.xml` | Plain static files |
-
-## One-time setup on this Mac
-
-Global git settings use the Roche account, so set the personal ones for this repo:
-
-```bash
-git config user.name "Andrea Dal Pozzolo"
-git config user.email dalpozz@gmail.com
-git config credential.helper '!gh auth git-credential'   # push with the active gh account
-gh auth switch -u dalpozz                                 # before pushing
-```
+- **CV PDF** (`cv/style.css`): `@page` for paper, margins and footer; `--label-width` for the left column; `header img` for the photo; `.entry { break-inside: avoid }` keeps each entry on one page.
+- **Website** (`static/site.css`): colours at the top (light and dark); layout per section below.
+- **Letters** (`cv/letter.css`).

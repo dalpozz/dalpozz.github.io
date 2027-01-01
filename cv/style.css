@@ -1,0 +1,119 @@
+/* CV stylesheet: mirrors the simple-resume-cv LaTeX layout (Tinos, two columns). */
+
+@font-face { font-family: "Tinos"; src: url("fonts/Tinos-Regular.ttf"); font-weight: normal; font-style: normal; }
+@font-face { font-family: "Tinos"; src: url("fonts/Tinos-Italic.ttf"); font-weight: normal; font-style: italic; }
+@font-face { font-family: "Tinos"; src: url("fonts/Tinos-Bold.ttf"); font-weight: bold; font-style: normal; }
+@font-face { font-family: "Tinos"; src: url("fonts/Tinos-BoldItalic.ttf"); font-weight: bold; font-style: italic; }
+
+:root {
+  --text: #000;
+  --label-width: 16%;
+  --gap: 4%;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 10pt; }
+
+body {
+  margin: 0;
+  font-family: "Tinos", "Liberation Serif", "Times New Roman", serif;
+  color: var(--text);
+  line-height: 1.22;
+  background: #f2f2f2;
+}
+
+main {
+  max-width: 210mm;
+  margin: 2rem auto;
+  padding: 0.7in;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.15);
+}
+
+a { color: inherit; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Title block */
+header { position: relative; text-align: center; margin-bottom: 1.2rem; min-height: 2.6cm; }
+header img { position: absolute; top: 0; right: 0; width: 2.2cm; height: auto; }
+header h1 { font-size: 2.07rem; font-weight: bold; margin: 0 0 0.5rem; }
+header p { font-size: 0.8rem; margin: 0; line-height: 1.35; }
+
+/* Two-column sections */
+section {
+  display: grid;
+  grid-template-columns: var(--label-width) 1fr;
+  column-gap: var(--gap);
+  margin-bottom: 0.9rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 9pt;
+  font-weight: bold;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.content > :first-child { margin-top: 0; }
+.content p { margin: 0 0 0.35rem; }
+
+/* Entries */
+h3 { font-size: 1rem; font-weight: normal; margin: 0.75rem 0 0; }
+h3 a { font-weight: bold; }
+.content > .entry:first-child > h3 { margin-top: 0; }
+
+h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1rem;
+  font-weight: normal;
+  margin: 0.15rem 0 0;
+}
+h4 .date { white-space: nowrap; }
+h3 + h4 { margin-top: 0; }
+ul + h4 { margin-top: 0.3rem; }
+
+ul {
+  list-style: none;
+  margin: 0.1rem 0 0;
+  padding: 0;
+  font-size: 8.6pt;
+  line-height: 1.2;
+}
+li { position: relative; padding-left: 1.55em; }
+li::before { content: "\2022"; position: absolute; left: 0.8em; }
+
+/* Plain bullet lists directly under a section label (Achievements, Publications) use body size. */
+.content > ul:not(h4 + ul) { font-size: 1rem; }
+
+/* Print / PDF */
+@page {
+  size: A4;
+  margin: 0.7in 0.7in 0.55in;
+  @bottom-center {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Tinos", serif;
+    font-size: 8pt;
+  }
+}
+
+@media print {
+  body { background: none; }
+  main { max-width: none; margin: 0; padding: 0; box-shadow: none; }
+  h3, h4 { break-after: avoid; }
+  li, .entry { break-inside: avoid; }
+}
+
+@media (max-width: 640px) {
+  main { margin: 0; padding: 1.2rem; }
+  section { grid-template-columns: 1fr; }
+  h2 { margin-bottom: 0.4rem; }
+  h4 { flex-direction: column; gap: 0; }
+  header img { position: static; display: block; margin: 0 auto 0.6rem; }
+}
+
+/* No photo (public web copy): don't reserve space for it. */
+header:not(:has(img)) { min-height: 0; }

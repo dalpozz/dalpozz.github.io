@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """Build index.html for dalpozz.github.io from the CV Markdown. No dependencies.
 
-Usage (from the repo root):
-    python3 tools/build_site.py [--cv-dir ~/Documents/HR/CV/markdown]
+Usage (from anywhere):
+    python3 tools/build_site.py           # index.html + public CV PDF
+    python3 tools/build_site.py --no-pdf  # index.html only (no Chrome needed)
 
-Inputs:
+Inputs (all in the repo; nothing private is needed):
     cv.md                     CV content, the single source for CV and site
-                              (site uses public mode: only linked contact items)
-    <cv-dir>/build.py         CV Markdown converter, reused here
-    <cv-dir>/cv-public.pdf    copied to static/pdf/DalPozzoloAndreaCV.pdf if present
-                              (<cv-dir>/cv.md is a symlink to this repo's cv.md)
+                              (public mode: only linked contact items)
+    cv/build.py               CV converter and PDF printing, reused here
     content/publications.md   publication list (format documented in the file)
     tools/template.html       page template with {{placeholders}}
 
-Output:
+Outputs:
     index.html                the whole site (styles in static/site.css)
+    static/pdf/DalPozzoloAndreaCV.pdf
+                              public CV; replaced only if its content changed
 """
 import argparse
 import datetime as dt
@@ -25,17 +26,25 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_CV_DIR = Path("~/Documents/HR/CV/markdown").expanduser()
+SITE_PDF = ROOT / "static" / "pdf" / "DalPozzoloAndreaCV.pdf"
 
 # CV sections used on the site. Anything else in cv.md is ignored.
 SKILL_GROUPS = ["Gen AI", "IT Skills", "ML Libraries", "Soft Skills"]
 
 
-def load_cv_tools(cv_dir: Path):
+def load_cv_tools():
     sys.dont_write_bytecode = True
-    sys.path.insert(0, str(cv_dir))
-    import build  # the CV's converter: inline(), convert(), public_contact()
+    sys.path.insert(0, str(ROOT / "cv"))
+    import build  # the CV converter: inline(), convert(), public_contact(), build()
     return build
+
+
+def pdf_content(path: Path) -> bytes:
+    """PDF bytes without the parts Chrome changes on every print (dates, ID)."""
+    data = path.read_bytes()
+    data = re.sub(rb"/(CreationDate|ModDate)\s*\(D:[^)]*\)", b"", data)
+    data = re.sub(rb"<xmp:(CreateDate|ModifyDate|MetadataDate)>[^<]*</xmp:\1>", b"", data)
+    return re.sub(rb"/ID\s*\[\s*<[0-9A-Fa-f]*>\s*<[0-9A-Fa-f]*>\s*\]", b"", data)
 
 
 def split_sections(body: str) -> dict:
@@ -82,10 +91,9 @@ def publications(inline, path: Path) -> str:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--cv-dir", type=Path, default=DEFAULT_CV_DIR)
+    ap.add_argument("--no-pdf", action="store_true", help="skip rebuilding the public CV PDF")
     args = ap.parse_args()
-    cv_dir = args.cv_dir.expanduser().resolve()
-    cv = load_cv_tools(cv_dir)
+    cv = load_cv_tools()
 
     cv_md = ROOT / "cv.md"
     md = re.sub(r"<!--.*?-->", "", cv_md.read_text(encoding="utf-8"), flags=re.S)
@@ -125,14 +133,15 @@ def main():
     (ROOT / "index.html").write_text(page, encoding="utf-8")
     print(f"wrote {ROOT / 'index.html'}")
 
-    pdf = cv_dir / "cv-public.pdf"
-    if pdf.exists():
-        if pdf.stat().st_mtime < cv_md.stat().st_mtime:
-            print("warning: cv-public.pdf is older than cv.md; run `python3 build.py --public --pdf` in the CV folder")
-        shutil.copyfile(pdf, ROOT / "static" / "pdf" / "DalPozzoloAndreaCV.pdf")
-        print("copied cv-public.pdf -> static/pdf/DalPozzoloAndreaCV.pdf")
+    if args.no_pdf:
+        print("skipped the public CV PDF (--no-pdf): it may not match cv.md")
+        return
+    _, new_pdf = cv.build(public=True, pdf=True)
+    if SITE_PDF.exists() and pdf_content(SITE_PDF) == pdf_content(new_pdf):
+        print(f"{SITE_PDF.relative_to(ROOT)} unchanged")
     else:
-        print("warning: no cv-public.pdf found; the CV download was not updated")
+        shutil.copyfile(new_pdf, SITE_PDF)
+        print(f"updated {SITE_PDF.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
