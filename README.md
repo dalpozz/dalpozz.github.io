@@ -18,7 +18,8 @@ cv.md  (this repo: the single source)
 
 - `cv.md` lives in this repo. `~/Documents/HR/CV/markdown/cv.md` is a **symlink** to it, so editing either path edits the same file.
 - The CV build tools (`build.py`, `style.css`, fonts, photo) stay in `~/Documents/HR/CV/markdown/`. They are not in this repo.
-- `cv.md` is public on GitHub, including the phone number, address and any commented-out text. The website and the public PDF still show only email and website.
+- `cv.md` is public on GitHub, including any commented-out text. Private values are **not** in it: the contact block uses placeholders (`{{phone}}`, `{{address}}`) that `build.py --pdf` fills in from `~/Documents/HR/CV/markdown/private.env`, a local file that is never committed. The public builds (website, public PDF) don't need that file; they drop the placeholders.
+- To add another private value, put `{{name}}` in `cv.md` and `name=value` in `private.env`. Never write the real value in `cv.md`.
 
 ## Update the CV and the website
 
@@ -28,7 +29,7 @@ Do all three steps every time, so the PDF, the public PDF and the website stay a
 2. **Build the CVs**, from the CV folder:
    ```bash
    cd ~/Documents/HR/CV/markdown
-   python3 build.py --pdf            # cv.pdf: the CV for applications
+   python3 build.py --pdf            # cv.pdf: the CV for applications (needs private.env)
    python3 build.py --public --pdf   # cv-public.pdf: the copy for the website
    ```
 3. **Build the website**, from this repo:
