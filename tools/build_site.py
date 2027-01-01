@@ -5,9 +5,11 @@ Usage (from the repo root):
     python3 tools/build_site.py [--cv-dir ~/Documents/HR/CV/markdown]
 
 Inputs:
-    <cv-dir>/cv.md            CV content (public mode: only linked contact items)
+    cv.md                     CV content, the single source for CV and site
+                              (site uses public mode: only linked contact items)
     <cv-dir>/build.py         CV Markdown converter, reused here
     <cv-dir>/cv-public.pdf    copied to static/pdf/DalPozzoloAndreaCV.pdf if present
+                              (<cv-dir>/cv.md is a symlink to this repo's cv.md)
     content/publications.md   publication list (format documented in the file)
     tools/template.html       page template with {{placeholders}}
 
@@ -85,7 +87,8 @@ def main():
     cv_dir = args.cv_dir.expanduser().resolve()
     cv = load_cv_tools(cv_dir)
 
-    md = re.sub(r"<!--.*?-->", "", (cv_dir / "cv.md").read_text(encoding="utf-8"), flags=re.S)
+    cv_md = ROOT / "cv.md"
+    md = re.sub(r"<!--.*?-->", "", cv_md.read_text(encoding="utf-8"), flags=re.S)
     title, _, body = cv.convert(cv.public_contact(md))
     s = split_sections(body)
 
@@ -124,7 +127,7 @@ def main():
 
     pdf = cv_dir / "cv-public.pdf"
     if pdf.exists():
-        if pdf.stat().st_mtime < (cv_dir / "cv.md").stat().st_mtime:
+        if pdf.stat().st_mtime < cv_md.stat().st_mtime:
             print("warning: cv-public.pdf is older than cv.md; run `python3 build.py --public --pdf` in the CV folder")
         shutil.copyfile(pdf, ROOT / "static" / "pdf" / "DalPozzoloAndreaCV.pdf")
         print("copied cv-public.pdf -> static/pdf/DalPozzoloAndreaCV.pdf")
