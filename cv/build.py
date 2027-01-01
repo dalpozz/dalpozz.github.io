@@ -8,9 +8,13 @@ Usage (from anywhere):
                                          #   -> build/cv-public.html and .pdf
                                          # (tools/build_site.py does this for you)
 
-Private folder: $CV_PRIVATE_DIR, or ~/Documents/HR/CV/private by default.
+Private folder, first match wins:
+    1. $CV_PRIVATE_DIR
+    2. <repo>/private/         (git-ignored; handy on a second computer)
+    3. ~/Documents/HR/CV/private
 It holds private.env (values for {{placeholders}}), the photo, and the
-application CV output, so nothing private is ever written into the repo.
+application CV output. The build refuses any other location inside the repo,
+so private output can't land where git would pick it up.
 The public build needs no private folder.
 
 Markdown conventions understood (a deliberately small subset):
@@ -40,7 +44,23 @@ HERE = Path(__file__).resolve().parent          # <repo>/cv
 ROOT = HERE.parent                              # <repo>
 SRC = ROOT / "cv.md"
 BUILD = ROOT / "build"                          # git-ignored public output
-PRIVATE_DIR = Path(os.environ.get("CV_PRIVATE_DIR", "~/Documents/HR/CV/private")).expanduser()
+REPO_PRIVATE = ROOT / "private"                 # git-ignored
+
+
+def private_dir() -> Path:
+    if os.environ.get("CV_PRIVATE_DIR"):
+        d = Path(os.environ["CV_PRIVATE_DIR"]).expanduser().resolve()
+    elif REPO_PRIVATE.is_dir():
+        d = REPO_PRIVATE
+    else:
+        d = Path("~/Documents/HR/CV/private").expanduser()
+    inside_repo = d == ROOT or ROOT in d.parents
+    if inside_repo and not (d == REPO_PRIVATE or REPO_PRIVATE in d.parents):
+        sys.exit(f"private folder {d} is inside the repo: use {REPO_PRIVATE} (git-ignored) or a folder outside the repo")
+    return d
+
+
+PRIVATE_DIR = private_dir()
 
 
 def inline(text: str) -> str:
@@ -78,7 +98,7 @@ def fill_private(md: str) -> str:
     private = PRIVATE_DIR / "private.env"
     if not private.exists():
         sys.exit(f"{private} not found: it holds {', '.join(sorted(names))} for cv.md "
-                 "(set CV_PRIVATE_DIR if your private folder is elsewhere)")
+                 "(see 'Private folder' at the top of cv/build.py)")
     values = {}
     for line in private.read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.lstrip().startswith("#") and "=" in line:
@@ -203,7 +223,7 @@ def build(public: bool, pdf: bool):
         md = fill_private(md)
         out_dir, name = PRIVATE_DIR, "cv"
         if not out_dir.is_dir():
-            sys.exit(f"private folder {out_dir} not found (set CV_PRIVATE_DIR)")
+            sys.exit(f"private folder {out_dir} not found (see \"Private folder\" at the top of cv/build.py)")
         base = f'<base href="{out_dir.as_uri()}/">\n'  # photo path resolves in the private folder
     if re.search(r"\{\{\w+\}\}", md):
         sys.exit("unfilled {{placeholder}} left in the CV")

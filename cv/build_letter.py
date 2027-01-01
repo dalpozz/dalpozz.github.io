@@ -4,8 +4,9 @@
 Usage:
     python3 cv/build_letter.py path/to/letter.md     # -> path/to/letter.pdf
 
-Keep letters outside the repo (they contain your phone number), e.g. in
-~/Documents/HR/CV/application/<job>/. The PDF is written next to the .md.
+Keep letters outside the repo or in its git-ignored private/ folder (they
+contain your phone number), e.g. ~/Documents/HR/CV/application/<job>/.
+The PDF is written next to the .md.
 Styling and fonts come from this folder (letter.css, fonts/).
 
 Letter Markdown: blocks separated by blank lines become paragraphs; line breaks
@@ -27,8 +28,8 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     src = Path(sys.argv[1]).expanduser().resolve()
-    if ROOT in src.parents:
-        sys.exit("keep cover letters outside the repo: they contain private contact details")
+    if ROOT in src.parents and (ROOT / "private") not in src.parents:
+        sys.exit("keep cover letters outside the repo or in its git-ignored private/ folder: they contain private contact details")
     md = re.sub(r"<!--.*?-->", "", src.read_text(encoding="utf-8"), flags=re.S)
     blocks = [b.strip() for b in re.split(r"\n\s*\n", md) if b.strip()]
 

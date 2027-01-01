@@ -2,5 +2,11 @@
 build/
 __pycache__/
 *.pyc
-# Private files never belong here (see README):
-private.env
+
+# Private files never belong in git (see README "Private details").
+# The supported place inside the repo is private/; the rest is a safety net.
+/private
+*.env
+/andrea.jpeg
+/cv.html
+/cv.pdf

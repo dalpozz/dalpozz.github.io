@@ -25,7 +25,12 @@ static/                    site.css, avatar, favicon, PDFs (public CV + papers)
 build/                     local build output (git-ignored)
 ```
 
-Outside the repo, in the **private folder** (default `~/Documents/HR/CV/private`, or set `CV_PRIVATE_DIR`):
+In the **private folder**, which is never committed. The build uses the first of these that exists:
+1. `$CV_PRIVATE_DIR`
+2. `private/` inside the repo (git-ignored; handy on a second computer)
+3. `~/Documents/HR/CV/private`
+
+The folder holds:
 
 ```
 private.env                values for {{placeholders}} in cv.md (phone, address)
@@ -94,7 +99,12 @@ Address: {{address}}
 ### Setting up another computer
 
 1. Clone the repo. The website and public CV build straight away.
-2. For the application CV, create the private folder with `private.env` and `andrea.jpeg` (copy them securely, not through this repo). Use `CV_PRIVATE_DIR=/path/to/folder` if it isn't at the default location.
+2. For the application CV, put `private.env` and `andrea.jpeg` in a `private/` folder inside the clone (git ignores it), or in a folder outside the repo with `CV_PRIVATE_DIR` pointing to it. Copy them securely, never through git.
+   ```bash
+   mkdir private && mv private.env andrea.jpeg private/
+   git status    # private/ must not be listed
+   ```
+   Don't leave them loose in the repo root. The build won't find them there, and it refuses to use the repo root as the private folder.
 3. For pushing, set the personal git identity in the clone:
    ```bash
    git config user.name "Andrea Dal Pozzolo"

@@ -10,7 +10,7 @@ cv.md ──tools/build_site.py──> index.html + static/pdf/DalPozzoloAndreaC
 ```
 
 - `cv.md` is the single source for the CV and the website.
-- The private folder is `$CV_PRIVATE_DIR`, or `~/Documents/HR/CV/private` by default. It is outside the repo and holds `private.env`, the photo and the application CV output.
+- The private folder is, first match wins: `$CV_PRIVATE_DIR`, then the repo's git-ignored `private/`, then `~/Documents/HR/CV/private`. It holds `private.env`, the photo and the application CV output.
 - Cover letters are built with `cv/build_letter.py` and live outside the repo.
 
 ## Build and verify
@@ -30,7 +30,8 @@ python3 cv/build.py --pdf        # application CV (needs the private folder)
 
 1. **Privacy first.** This repo is **public**, and so is everything in `cv.md`, including commented-out text.
    - Never write a phone number, street address or other private value into any file in the repo. In `cv.md`, use a `{{name}}` placeholder and tell the user to add `name=value` to `private.env`.
-   - Never copy `private.env`, the photo, the application `cv.pdf`/`cv.html` or cover letters into the repo, and never print `private.env` in full in chat.
+   - Private files (`private.env`, the photo, the application `cv.pdf`/`cv.html`, cover letters) go only in the private folder. Inside the repo, that means `private/`, which is git-ignored. Never commit them, never use `git add -f` on them, and never print `private.env` in full in chat.
+   - Before committing, run `git status` and make sure nothing private is listed.
    - Only the public CV is published.
 2. **Change content in `cv.md` only.** `index.html` and all PDFs are generated: edit `cv.md`, `content/publications.md` or `tools/template.html`, then rebuild.
 3. **Hide instead of deleting.** When asked to remove a job, bullet or section from the CV, wrap it in `<!-- ... -->` unless the user explicitly says to delete it. To hide a whole job, wrap from its `###` line to the line before the next `###` or `##`. Remind the user that hidden text is still public on GitHub.
